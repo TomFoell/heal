@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="BlasenLog" />
+  <meta name="theme-color" content="#0a1628" />
+  <title>BlasenLog – Blasen & Trinken</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg:        #0a1628;
+      --surface:   #111e35;
+      --card:      #172340;
+      --border:    #1f3058;
+      --accent:    #4fa3e8;
+      --accent2:   #7ec8f5;
+      --drink:     #4ecba3;
+      --drink2:    #80e8c8;
+      --muted:     #6b8ab0;
+      --text:      #e8f1fb;
+      --text-dim:  #9ab3cc;
+      --danger:    #e05c7a;
+      --radius:    18px;
+      --safe-top:  env(safe-area-inset-top, 0px);
+      --safe-bot:  env(safe-area-inset-bottom, 0px);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 16px; overscroll-behavior: none; }
+
+    #app { display: flex; flex-direction: column; height: 100dvh; max-width: 430px; margin: 0 auto; }
+
+    /* header */
+    header {
+      padding: calc(var(--safe-top) + 14px) 20px 0;
+      background: linear-gradient(180deg, #091422 0%, transparent 100%);
+      position: sticky; top: 0; z-index: 10;
+    }
+    .header-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .logo { font-family: 'DM Serif Display', serif; font-size: 24px; color: var(--accent2); letter-spacing: -0.5px; }
+    .logo span { font-style: italic; color: var(--text-dim); font-size: 17px; }
+    .header-badges { display: flex; gap: 8px; }
+    .badge { border-radius: 999px; padding: 5px 12px; font-size: 12px; color: var(--text-dim); border: 1px solid var(--border); background: var(--card); }
+    .badge strong { font-size: 16px; margin-right: 3px; }
+    .badge.bladder strong { color: var(--accent); }
+    .badge.drink   strong { color: var(--drink); }
+
+    /* tabs */
+    .tabs { display: flex; gap: 0; background: var(--card); border-radius: 14px; padding: 4px; }
+    .tab-btn {
+      flex: 1; padding: 9px 8px; border: none; border-radius: 11px;
+      background: transparent; color: var(--muted);
+      font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: background .2s, color .2s;
+      display: flex; align-items: center; justify-content: center; gap: 5px;
+    }
+    .tab-btn.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 6px rgba(0,0,0,.3); }
+    .tab-btn.active.bladder-tab { color: var(--accent2); }
+    .tab-btn.active.drink-tab   { color: var(--drink2); }
+
+    main { flex: 1; overflow-y: auto; padding: 16px 20px 24px; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* CTA buttons */
+    .cta-wrap { display: flex; justify-content: center; padding: 12px 0 20px; }
+    .btn-log {
+      width: 140px; height: 140px; border-radius: 50%; border: none;
+      cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+      transition: transform .12s ease; position: relative; overflow: hidden;
+    }
+    .btn-log.bladder {
+      background: radial-gradient(circle at 40% 35%, #5ab4f0, #2270b8 60%, #0d3d70);
+      box-shadow: 0 0 0 6px rgba(79,163,232,.15), 0 0 36px rgba(79,163,232,.2), 0 8px 28px rgba(0,0,0,.5);
+    }
+    .btn-log.drink-btn {
+      background: radial-gradient(circle at 40% 35%, #5aded8, #1f9e7a 60%, #0a4d3a);
+      box-shadow: 0 0 0 6px rgba(78,203,163,.15), 0 0 36px rgba(78,203,163,.2), 0 8px 28px rgba(0,0,0,.5);
+    }
+    .btn-log::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, rgba(255,255,255,.12), transparent 70%); border-radius: 50%; }
+    .btn-log:active { transform: scale(.93); }
+    .btn-log .drop-icon { font-size: 38px; line-height: 1; }
+    .btn-log .btn-label { font-size: 12px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; color: rgba(255,255,255,.8); }
+    .pulse-ring { position: absolute; inset: -8px; border-radius: 50%; border: 2px solid rgba(79,163,232,.35); animation: pulse-ring 1.8s ease-out infinite; }
+    .pulse-ring.green { border-color: rgba(78,203,163,.35); }
+    @keyframes pulse-ring { 0% { transform: scale(1); opacity: .7; } 100% { transform: scale(1.18); opacity: 0; } }
+    .ripple { position: absolute; border-radius: 50%; background: rgba(255,255,255,.25); transform: scale(0); animation: ripple .55s linear; pointer-events: none; }
+    @keyframes ripple { to { transform: scale(4); opacity: 0; } }
+
+    /* quick pills */
+    .quick-drinks { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-bottom: 20px; }
+    .quick-pill {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 999px; padding: 8px 14px;
+      font-size: 13px; font-weight: 600; color: var(--drink2);
+      cursor: pointer; transition: background .15s, transform .1s;
+    }
+    .quick-pill:active { background: rgba(78,203,163,.15); transform: scale(.95); }
+
+    /* goal bar */
+    .goal-wrap { margin-bottom: 22px; }
+    .goal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .goal-label { font-size: 12px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+    .goal-value { font-size: 13px; color: var(--drink2); font-weight: 600; }
+    .goal-track { height: 10px; background: var(--card); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+    .goal-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #1f9e7a, #4ecba3); transition: width .5s ease; }
+
+    /* stats */
+    .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 22px; }
+    .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 10px; text-align: center; }
+    .stat-num { font-family: 'DM Serif Display', serif; font-size: 26px; line-height: 1; }
+    .stat-num.blue  { color: var(--accent2); }
+    .stat-num.green { color: var(--drink2); }
+    .stat-label { font-size: 11px; color: var(--text-dim); margin-top: 4px; }
+
+    /* chart */
+    .chart-wrap { margin-bottom: 22px; }
+    .section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .section-title { font-size: 12px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+    .chart-bars { display: flex; align-items: flex-end; gap: 6px; height: 64px; }
+    .chart-bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .chart-bar { width: 100%; border-radius: 5px 5px 0 0; min-height: 3px; transition: height .4s ease; }
+    .chart-bar.blue  { background: linear-gradient(180deg, var(--accent2), var(--accent)); }
+    .chart-bar.green { background: linear-gradient(180deg, var(--drink2), var(--drink)); }
+    .chart-bar-label { font-size: 10px; color: var(--muted); }
+    .chart-bar-val   { font-size: 10px; color: var(--text-dim); font-weight: 600; }
+
+    /* log list */
+    .log-list { display: flex; flex-direction: column; gap: 8px; }
+    .log-item {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 12px 14px; display: flex; align-items: center; gap: 12px;
+      animation: slideIn .22s ease;
+    }
+    @keyframes slideIn { from { opacity: 0; transform: translateY(-6px); } }
+    .log-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+    .log-dot.blue  { background: var(--accent); box-shadow: 0 0 7px rgba(79,163,232,.6); }
+    .log-dot.green { background: var(--drink);  box-shadow: 0 0 7px rgba(78,203,163,.6); }
+    .log-info { flex: 1; }
+    .log-time { font-weight: 600; font-size: 14px; color: var(--text); }
+    .log-sub  { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+    .log-note { font-size: 11px; color: var(--muted); font-style: italic; margin-top: 2px; }
+    .log-delete { background: none; border: none; cursor: pointer; color: var(--muted); font-size: 16px; padding: 4px 6px; border-radius: 8px; transition: color .15s; }
+    .log-delete:active { color: var(--danger); }
+    .date-sep { font-size: 11px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--muted); padding: 10px 2px 4px; }
+
+    .empty-state { text-align: center; color: var(--muted); padding: 36px 20px; font-size: 14px; line-height: 1.7; }
+    .empty-state .big { font-size: 44px; display: block; margin-bottom: 10px; }
+
+    /* bottom bar */
+    .bottom-bar {
+      padding: 10px 20px calc(var(--safe-bot) + 10px);
+      display: flex; gap: 8px;
+      border-top: 1px solid var(--border); background: var(--surface);
+    }
+    .btn-secondary {
+      flex: 1; background: var(--card); border: 1px solid var(--border); border-radius: 13px;
+      color: var(--text-dim); font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500;
+      padding: 11px 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px;
+      transition: background .15s, color .15s;
+    }
+    .btn-secondary:active { background: var(--border); }
+    .btn-export { color: var(--drink2);  border-color: rgba(78,203,163,.25); }
+    .btn-clear  { color: var(--danger);  border-color: rgba(224,92,122,.25); }
+
+    /* modals */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,.72); backdrop-filter: blur(6px);
+      display: flex; align-items: flex-end; justify-content: center;
+      z-index: 100; opacity: 0; pointer-events: none; transition: opacity .2s;
+    }
+    .modal-overlay.open { opacity: 1; pointer-events: all; }
+    .modal-sheet {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 24px 24px 0 0;
+      padding: 20px 22px calc(var(--safe-bot) + 22px);
+      width: 100%; max-width: 430px;
+      transform: translateY(100%); transition: transform .3s cubic-bezier(.32,.72,0,1);
+    }
+    .modal-overlay.open .modal-sheet { transform: translateY(0); }
+    .modal-handle { width: 38px; height: 4px; background: var(--border); border-radius: 2px; margin: 0 auto 18px; }
+    .modal-title { font-family: 'DM Serif Display', serif; font-size: 20px; margin-bottom: 4px; }
+    .modal-title.blue  { color: var(--accent2); }
+    .modal-title.green { color: var(--drink2); }
+    .modal-time-display { font-size: 34px; font-family: 'DM Serif Display', serif; color: var(--text); margin-bottom: 2px; letter-spacing: -1px; }
+    .modal-date-display { font-size: 12px; color: var(--text-dim); margin-bottom: 16px; }
+
+    .amount-row { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+    .amount-pill {
+      flex: 1; min-width: 56px; padding: 10px 6px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text-dim); font-family: 'DM Sans', sans-serif;
+      font-size: 14px; font-weight: 600; cursor: pointer; text-align: center; transition: all .15s;
+    }
+    .amount-pill.selected { background: rgba(78,203,163,.15); border-color: var(--drink); color: var(--drink2); }
+    .amount-custom-wrap { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+    .amount-custom-input {
+      flex: 1; background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 15px;
+      padding: 12px 14px; outline: none; transition: border-color .15s;
+    }
+    .amount-custom-input:focus { border-color: var(--drink); }
+    .amount-unit { color: var(--text-dim); font-size: 14px; font-weight: 600; flex-shrink: 0; }
+
+    .drink-type-row { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+    .drink-type-pill {
+      padding: 7px 12px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text-dim); font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: all .15s;
+    }
+    .drink-type-pill.selected { background: rgba(78,203,163,.12); border-color: var(--drink); color: var(--drink2); }
+
+    .modal-note-input {
+      width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: 13px;
+      color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px;
+      padding: 12px 14px; outline: none; resize: none; transition: border-color .15s; margin-bottom: 14px;
+    }
+    .modal-note-input:focus { border-color: var(--accent); }
+    .modal-note-input.green:focus { border-color: var(--drink); }
+    .modal-note-input::placeholder { color: var(--muted); }
+
+    .btn-confirm {
+      width: 100%; border: none; border-radius: 13px; color: #fff;
+      font-family: 'DM Sans', sans-serif; font-size: 16px; font-weight: 600;
+      padding: 15px; cursor: pointer; transition: opacity .15s;
+    }
+    .btn-confirm.blue  { background: linear-gradient(135deg, #2f7dd4, #4fa3e8); }
+    .btn-confirm.green { background: linear-gradient(135deg, #1f9e7a, #4ecba3); }
+    .btn-confirm:active { opacity: .8; }
+
+    /* toast */
+    .toast {
+      position: fixed; top: calc(var(--safe-top) + 66px); left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      border-radius: 999px; padding: 9px 18px;
+      font-size: 13px; font-weight: 600; z-index: 200;
+      opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.blue  { background: var(--accent); color: #fff; }
+    .toast.green { background: var(--drink);  color: #fff; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="header-top">
+      <div class="logo">Blasen<span>Log</span></div>
+      <div class="header-badges">
+        <div class="badge bladder"><strong id="todayBladder">0</strong>💧</div>
+        <div class="badge drink"><strong id="todayDrink">0</strong>ml</div>
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn bladder-tab active" data-tab="bladder">💧 Blase</button>
+      <button class="tab-btn drink-tab"          data-tab="drink">🥤 Trinken</button>
+      <button class="tab-btn"                    data-tab="log">📋 Protokoll</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- BLASE TAB -->
+    <div class="tab-panel active" id="panel-bladder">
+      <div class="cta-wrap">
+        <button class="btn-log bladder" id="btnLogBladder">
+          <div class="pulse-ring"></div>
+          <span class="drop-icon">💧</span>
+          <span class="btn-label">Jetzt loggen</span>
+        </button>
+      </div>
+      <div class="section-head"><span class="section-title">Statistik</span></div>
+      <div class="stats-row">
+        <div class="stat-card"><div class="stat-num blue" id="bStatToday">0</div><div class="stat-label">Heute</div></div>
+        <div class="stat-card"><div class="stat-num blue" id="bStatWeek">0</div><div class="stat-label">Diese Woche</div></div>
+        <div class="stat-card"><div class="stat-num blue" id="bStatAvg">–</div><div class="stat-label">Ø / Tag</div></div>
+      </div>
+      <div class="chart-wrap">
+        <div class="section-head"><span class="section-title">Letzte 7 Tage</span></div>
+        <div class="chart-bars" id="chartBladder"></div>
+      </div>
+    </div>
+
+    <!-- TRINKEN TAB -->
+    <div class="tab-panel" id="panel-drink">
+      <div class="cta-wrap">
+        <button class="btn-log drink-btn" id="btnLogDrink">
+          <div class="pulse-ring green"></div>
+          <span class="drop-icon">🥤</span>
+          <span class="btn-label">Trinken loggen</span>
+        </button>
+      </div>
+      <div class="quick-drinks">
+        <button class="quick-pill" data-ml="150">150 ml</button>
+        <button class="quick-pill" data-ml="200">200 ml</button>
+        <button class="quick-pill" data-ml="250">250 ml</button>
+        <button class="quick-pill" data-ml="330">330 ml</button>
+        <button class="quick-pill" data-ml="500">500 ml</button>
+      </div>
+      <div class="goal-wrap">
+        <div class="goal-head">
+          <span class="goal-label">Tagesziel (2000 ml)</span>
+          <span class="goal-value" id="goalValue">0 / 2000 ml</span>
+        </div>
+        <div class="goal-track"><div class="goal-fill" id="goalFill" style="width:0%"></div></div>
+      </div>
+      <div class="section-head"><span class="section-title">Statistik</span></div>
+      <div class="stats-row">
+        <div class="stat-card"><div class="stat-num green" id="dStatToday">0 ml</div><div class="stat-label">Heute</div></div>
+        <div class="stat-card"><div class="stat-num green" id="dStatWeek">0</div><div class="stat-label">Portionen/Woche</div></div>
+        <div class="stat-card"><div class="stat-num green" id="dStatAvg">–</div><div class="stat-label">Ø ml / Tag</div></div>
+      </div>
+      <div class="chart-wrap">
+        <div class="section-head"><span class="section-title">Trinkmenge letzte 7 Tage (ml)</span></div>
+        <div class="chart-bars" id="chartDrink"></div>
+      </div>
+    </div>
+
+    <!-- PROTOKOLL TAB -->
+    <div class="tab-panel" id="panel-log">
+      <div class="log-list" id="logList"></div>
+    </div>
+  </main>
+
+  <div class="bottom-bar">
+    <button class="btn-secondary btn-export" id="btnExport">📊 CSV Export</button>
+    <button class="btn-secondary btn-clear"  id="btnClear">🗑️ Alles löschen</button>
+  </div>
+</div>
+
+<!-- BLASE MODAL -->
+<div class="modal-overlay" id="modalBladder">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title blue">Blasengang eintragen</div>
+    <div class="modal-time-display" id="bModalTime"></div>
+    <div class="modal-date-display" id="bModalDate"></div>
+    <textarea class="modal-note-input" id="bNoteInput" rows="2" placeholder="Notiz: Dringlichkeit, Menge, Besonderheiten …"></textarea>
+    <button class="btn-confirm blue" id="bBtnConfirm">Eintrag speichern ✓</button>
+  </div>
+</div>
+
+<!-- TRINKEN MODAL -->
+<div class="modal-overlay" id="modalDrink">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title green">Trinkmenge erfassen</div>
+    <div class="modal-time-display" id="dModalTime"></div>
+    <div class="modal-date-display" id="dModalDate"></div>
+    <div class="amount-row" id="amountPills">
+      <button class="amount-pill" data-ml="150">150</button>
+      <button class="amount-pill" data-ml="200">200</button>
+      <button class="amount-pill" data-ml="250">250</button>
+      <button class="amount-pill" data-ml="330">330</button>
+      <button class="amount-pill" data-ml="500">500</button>
+    </div>
+    <div class="amount-custom-wrap">
+      <input type="number" class="amount-custom-input" id="customMl" placeholder="Eigene Menge" min="1" max="2000" />
+      <span class="amount-unit">ml</span>
+    </div>
+    <div class="drink-type-row" id="drinkTypePills">
+      <button class="drink-type-pill selected" data-type="Wasser">💧 Wasser</button>
+      <button class="drink-type-pill" data-type="Kaffee">☕ Kaffee</button>
+      <button class="drink-type-pill" data-type="Tee">🍵 Tee</button>
+      <button class="drink-type-pill" data-type="Saft">🧃 Saft</button>
+      <button class="drink-type-pill" data-type="Sonstiges">🥛 Sonstiges</button>
+    </div>
+    <textarea class="modal-note-input green" id="dNoteInput" rows="1" placeholder="Notiz (optional)"></textarea>
+    <button class="btn-confirm green" id="dBtnConfirm">Trinken speichern ✓</button>
+  </div>
+</div>
+
+<div class="toast blue"  id="toastBladder">💧 Blasengang gespeichert</div>
+<div class="toast green" id="toastDrink">🥤 Trinkmenge gespeichert</div>
+
+<script>
+  const KEY_B = 'blasenlog_bladder_v1';
+  const KEY_D = 'blasenlog_drink_v1';
+  const GOAL  = 2000;
+
+  function loadB() { try { return JSON.parse(localStorage.getItem(KEY_B)) || []; } catch { return []; } }
+  function loadD() { try { return JSON.parse(localStorage.getItem(KEY_D)) || []; } catch { return []; } }
+  function saveB(e) { localStorage.setItem(KEY_B, JSON.stringify(e)); }
+  function saveD(e) { localStorage.setItem(KEY_D, JSON.stringify(e)); }
+
+  function toLocalDate(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+  function fmtTime(iso) { return new Date(iso).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); }
+  function fmtLong(iso) { return new Date(iso).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); }
+  function fmtShort(iso) { return new Date(iso).toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' }); }
+  function dayLabel(d) { return ['So','Mo','Di','Mi','Do','Fr','Sa'][d.getDay()]; }
+  function escHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  // tabs
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+    });
+  });
+
+  function render() {
+    const now   = new Date();
+    const today = toLocalDate(now);
+    const B = loadB(), D = loadD();
+
+    // badges
+    const todayBCount = B.filter(e => e.ts.startsWith(today)).length;
+    const todayDml    = D.filter(e => e.ts.startsWith(today)).reduce((a,e) => a+(e.ml||0), 0);
+    document.getElementById('todayBladder').textContent = todayBCount;
+    document.getElementById('todayDrink').textContent   = todayDml >= 1000 ? (todayDml/1000).toFixed(1)+'l' : todayDml;
+
+    // bladder stats
+    const weekAgo = new Date(now); weekAgo.setDate(weekAgo.getDate()-6);
+    const bWeek = B.filter(e => new Date(e.ts) >= weekAgo);
+    document.getElementById('bStatToday').textContent = todayBCount;
+    document.getElementById('bStatWeek').textContent  = bWeek.length;
+    if (B.length) {
+      const days = new Set(B.map(e => e.ts.slice(0,10))).size;
+      document.getElementById('bStatAvg').textContent = (B.length/days).toFixed(1);
+    } else document.getElementById('bStatAvg').textContent = '–';
+
+    // drink stats
+    const dWeek = D.filter(e => new Date(e.ts) >= weekAgo);
+    document.getElementById('dStatToday').textContent = todayDml + ' ml';
+    document.getElementById('dStatWeek').textContent  = dWeek.length;
+    if (D.length) {
+      const dDays = new Set(D.map(e => e.ts.slice(0,10))).size;
+      const tot = D.reduce((a,e) => a+(e.ml||0), 0);
+      document.getElementById('dStatAvg').textContent = Math.round(tot/dDays) + ' ml';
+    } else document.getElementById('dStatAvg').textContent = '–';
+
+    // goal
+    const pct = Math.min(100, Math.round(todayDml/GOAL*100));
+    document.getElementById('goalFill').style.width = pct + '%';
+    document.getElementById('goalValue').textContent = todayDml + ' / ' + GOAL + ' ml (' + pct + '%)';
+
+    // charts
+    buildChart('chartBladder', B, 'count', 'blue');
+    buildChart('chartDrink',   D, 'ml',    'green');
+
+    // log
+    buildLog(B, D);
+  }
+
+  function buildChart(id, entries, mode, cls) {
+    const now = new Date(), el = document.getElementById(id);
+    el.innerHTML = '';
+    const cols = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(now); d.setDate(d.getDate()-i);
+      const key = toLocalDate(d);
+      const day = entries.filter(e => e.ts.startsWith(key));
+      const val = mode==='ml' ? day.reduce((a,e)=>a+(e.ml||0),0) : day.length;
+      cols.push({ label: dayLabel(d), val, isToday: i===0 });
+    }
+    const max = Math.max(...cols.map(c=>c.val), 1);
+    cols.forEach(({label, val, isToday}) => {
+      const col = document.createElement('div'); col.className = 'chart-bar-col';
+      const v = document.createElement('div'); v.className = 'chart-bar-val'; v.textContent = val||'';
+      const b = document.createElement('div'); b.className = `chart-bar ${cls}`;
+      b.style.height  = `${(val/max)*48+(val>0?10:3)}px`;
+      b.style.opacity = isToday ? '1' : '0.5';
+      const l = document.createElement('div'); l.className = 'chart-bar-label';
+      l.textContent = label;
+      l.style.fontWeight = isToday ? '700' : '400';
+      l.style.color = isToday ? (cls==='blue' ? 'var(--accent)' : 'var(--drink)') : '';
+      col.appendChild(v); col.appendChild(b); col.appendChild(l);
+      el.appendChild(col);
+    });
+  }
+
+  function buildLog(B, D) {
+    const list = document.getElementById('logList');
+    list.innerHTML = '';
+    const all = [
+      ...B.map(e => ({...e, _type:'bladder'})),
+      ...D.map(e => ({...e, _type:'drink'}))
+    ].sort((a,b) => new Date(b.ts)-new Date(a.ts));
+
+    if (!all.length) {
+      list.innerHTML = `<div class="empty-state"><span class="big">📋</span>Noch keine Einträge.<br>Starte mit dem Blase- oder Trinken-Tab.</div>`;
+      return;
+    }
+    let lastDate = '';
+    all.forEach(e => {
+      const ds = fmtShort(e.ts);
+      if (ds !== lastDate) {
+        lastDate = ds;
+        const sep = document.createElement('div'); sep.className = 'date-sep';
+        sep.textContent = fmtLong(e.ts).replace(/,.*/, '') + ', ' + new Date(e.ts).toLocaleDateString('de-DE', {day:'2-digit',month:'2-digit',year:'numeric'});
+        list.appendChild(sep);
+      }
+      const isBladder = e._type === 'bladder';
+      const item = document.createElement('div'); item.className = 'log-item';
+      item.innerHTML = `
+        <div class="log-dot ${isBladder ? 'blue' : 'green'}"></div>
+        <div class="log-info">
+          <div class="log-time">${fmtTime(e.ts)} Uhr &nbsp;<span style="font-size:11px;opacity:.55">${isBladder ? '💧 Blase' : '🥤 Trinken'}</span></div>
+          ${!isBladder ? `<div class="log-sub">${e.ml||'?'} ml${e.drinkType ? ' · '+escHtml(e.drinkType) : ''}</div>` : ''}
+          ${e.note ? `<div class="log-note">${escHtml(e.note)}</div>` : ''}
+        </div>
+        <button class="log-delete" data-id="${e.id}" data-type="${e._type}" aria-label="Löschen">✕</button>
+      `;
+      list.appendChild(item);
+    });
+  }
+
+  document.getElementById('logList').addEventListener('click', ev => {
+    const btn = ev.target.closest('[data-id]');
+    if (!btn || !confirm('Eintrag löschen?')) return;
+    const id = Number(btn.dataset.id);
+    if (btn.dataset.type === 'bladder') saveB(loadB().filter(e=>e.id!==id));
+    else                                saveD(loadD().filter(e=>e.id!==id));
+    render();
+  });
+
+  // BLADDER MODAL
+  let pendingB = null;
+  const modalB = document.getElementById('modalBladder');
+  function openBladderModal() {
+    const now = new Date(); pendingB = { ts: now.toISOString(), id: Date.now() };
+    document.getElementById('bModalTime').textContent = fmtTime(now.toISOString()) + ' Uhr';
+    document.getElementById('bModalDate').textContent = fmtLong(now.toISOString());
+    document.getElementById('bNoteInput').value = '';
+    modalB.classList.add('open');
+  }
+  function closeBladderModal() { modalB.classList.remove('open'); pendingB = null; }
+  modalB.addEventListener('click', e => { if (e.target===modalB) closeBladderModal(); });
+  document.getElementById('bBtnConfirm').addEventListener('click', () => {
+    if (!pendingB) return;
+    pendingB.note = document.getElementById('bNoteInput').value.trim();
+    const arr = loadB(); arr.push(pendingB); saveB(arr);
+    closeBladderModal(); render(); showToast('toastBladder');
+  });
+
+  // DRINK MODAL
+  let pendingD = null, selMl = 0, selType = 'Wasser';
+  const modalD = document.getElementById('modalDrink');
+  const customMlEl = document.getElementById('customMl');
+
+  document.getElementById('amountPills').addEventListener('click', ev => {
+    const p = ev.target.closest('[data-ml]'); if (!p) return;
+    selMl = Number(p.dataset.ml); customMlEl.value = '';
+    document.querySelectorAll('#amountPills .amount-pill').forEach(x => x.classList.toggle('selected', x===p));
+  });
+  customMlEl.addEventListener('input', () => {
+    selMl = 0;
+    document.querySelectorAll('#amountPills .amount-pill').forEach(x => x.classList.remove('selected'));
+  });
+  document.getElementById('drinkTypePills').addEventListener('click', ev => {
+    const p = ev.target.closest('[data-type]'); if (!p) return;
+    selType = p.dataset.type;
+    document.querySelectorAll('#drinkTypePills .drink-type-pill').forEach(x => x.classList.toggle('selected', x===p));
+  });
+
+  function openDrinkModal(presetMl=0) {
+    const now = new Date(); pendingD = { ts: now.toISOString(), id: Date.now() };
+    document.getElementById('dModalTime').textContent = fmtTime(now.toISOString()) + ' Uhr';
+    document.getElementById('dModalDate').textContent = fmtLong(now.toISOString());
+    document.getElementById('dNoteInput').value = '';
+    customMlEl.value = '';
+    selType = 'Wasser';
+    document.querySelectorAll('#drinkTypePills .drink-type-pill').forEach((p,i) => p.classList.toggle('selected', i===0));
+    selMl = presetMl;
+    document.querySelectorAll('#amountPills .amount-pill').forEach(p => p.classList.toggle('selected', presetMl && Number(p.dataset.ml)===presetMl));
+    modalD.classList.add('open');
+  }
+  function closeDrinkModal() { modalD.classList.remove('open'); pendingD = null; }
+  modalD.addEventListener('click', e => { if (e.target===modalD) closeDrinkModal(); });
+  document.getElementById('dBtnConfirm').addEventListener('click', () => {
+    if (!pendingD) return;
+    const ml = selMl || Number(customMlEl.value) || 0;
+    if (ml<=0) { customMlEl.focus(); return; }
+    pendingD.ml = ml; pendingD.drinkType = selType;
+    pendingD.note = document.getElementById('dNoteInput').value.trim();
+    const arr = loadD(); arr.push(pendingD); saveD(arr);
+    closeDrinkModal(); render(); showToast('toastDrink');
+  });
+
+  // quick pills
+  document.querySelectorAll('.quick-pill').forEach(btn => {
+    btn.addEventListener('click', () => openDrinkModal(Number(btn.dataset.ml)));
+  });
+
+  // ripple helper
+  function addRipple(btn, e) {
+    const r = document.createElement('span'); r.className = 'ripple';
+    const s = Math.max(btn.offsetWidth, btn.offsetHeight);
+    r.style.cssText = `width:${s}px;height:${s}px;left:${e.offsetX-s/2}px;top:${e.offsetY-s/2}px`;
+    btn.appendChild(r); r.addEventListener('animationend', ()=>r.remove());
+  }
+  document.getElementById('btnLogBladder').addEventListener('click', function(e){addRipple(this,e); openBladderModal();});
+  document.getElementById('btnLogDrink').addEventListener('click',   function(e){addRipple(this,e); openDrinkModal();});
+
+  // toast
+  function showToast(id) {
+    const t = document.getElementById(id); t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2000);
+  }
+
+  // CSV export
+  document.getElementById('btnExport').addEventListener('click', () => {
+    const B = loadB(), D = loadD();
+    if (!B.length && !D.length) { alert('Keine Einträge vorhanden.'); return; }
+    const header = ['Typ','ID','Datum','Uhrzeit','Timestamp_ISO','Menge_ml','Getraenk','Notiz'];
+    const bRows = B.map(e => { const d=new Date(e.ts); return ['Blase',e.id,`"${d.toLocaleDateString('de-DE')}"`,`"${d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}"`,e.ts,'','',`"${(e.note||'').replace(/"/g,'""')}"`]; });
+    const dRows = D.map(e => { const d=new Date(e.ts); return ['Trinken',e.id,`"${d.toLocaleDateString('de-DE')}"`,`"${d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}"`,e.ts,e.ml||'',e.drinkType||'',`"${(e.note||'').replace(/"/g,'""')}"`]; });
+    const all = [...bRows,...dRows].sort((a,b)=>a[4].localeCompare(b[4]));
+    const csv = [header,...all].map(r=>r.join(';')).join('\n');
+    const blob = new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href=url; a.download=`blasenlog_${new Date().toISOString().slice(0,10)}.csv`; a.click(); URL.revokeObjectURL(url);
+  });
+
+  // clear
+  document.getElementById('btnClear').addEventListener('click', () => {
+    const tot = loadB().length+loadD().length;
+    if (!tot) { alert('Keine Einträge vorhanden.'); return; }
+    if (!confirm(`Alle ${tot} Einträge wirklich löschen?`)) return;
+    saveB([]); saveD([]); render();
+  });
+
+  render();
+</script>
+</body>
+</html>
